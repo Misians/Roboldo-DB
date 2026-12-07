@@ -1,0 +1,439 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% The preceding line is only needed to identify funding in the first footnote. If that is unneeded, please comment it out.
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\todo}[1]{\textcolor{red}{[PENDENTE: #1]}}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{Privacidade por Projeto em Robótica Social para o Autismo: Uma Arquitetura de Dois Bancos de Dados Desacoplados para o Roboldo}
+
+\author{\IEEEauthorblockN{1\textsuperscript{st} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
+\and
+\IEEEauthorblockN{3\textsuperscript{rd} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
+\and
+\IEEEauthorblockN{4\textsuperscript{th} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
+\and
+\IEEEauthorblockN{5\textsuperscript{th} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
+\and
+\IEEEauthorblockN{6\textsuperscript{th} Given Name Surname}
+\IEEEauthorblockA{\textit{dept. name of organization (of Aff.)} \\
+\textit{name of organization (of Aff.)}\\
+City, Country \\
+email address or ORCID}
+}
+
+\maketitle
+
+\begin{abstract}
+Este trabalho apresenta o Roboldo, um robô social móvel para o acompanhamento e o desenvolvimento de crianças neurodivergentes, com foco em crianças com Transtorno do Espectro Autista, em contextos domésticos e educacionais. Propõe-se uma arquitetura de dados baseada em dois bancos desacoplados, um de telemetria operacional e outro de privacidade, que garante a segurança e a estabilidade da comunicação e protege os dados sensíveis da criança, em conformidade com a Lei Geral de Proteção de Dados. A definição da arquitetura foi apoiada por uma revisão sistemática da literatura, conduzida segundo as diretrizes PRISMA, sobre a modelagem de bancos de dados em projetos de robótica social. A revisão identificou 107 registros e incluiu quatro estudos; nenhum deles utiliza um sistema gerenciador de banco de dados nem menciona leis de proteção de dados ou criptografia, o que evidencia uma lacuna que a arquitetura proposta busca preencher. Uma análise comparativa de cinco tecnologias de banco de dados, baseada em sua documentação oficial, indicou o TimescaleDB para a telemetria, o PostgreSQL para os dados de privacidade e o SQLite com SQLCipher para o armazenamento local no robô, escolha que ainda será confirmada por testes de desempenho em hardware de borda.
+
+
+\end{abstract}
+
+\begin{IEEEkeywords}
+robótica social, transtorno do espectro autista, arquitetura de dados, privacidade, LGPD, MQTT\end{IEEEkeywords}
+
+\section{Introdução}
+O Transtorno do Espectro Autista (TEA) é um transtorno do neurodesenvolvimento caracterizado por dificuldades persistentes na comunicação e na interação social e por padrões restritos e repetitivos de comportamento. Sua prevalência tem crescido: nos Estados Unidos, estima-se que 1 em cada 31 crianças de 8 anos tenha diagnóstico de TEA \cite{Shaw2025}. Nesse contexto, robôs sociais vêm sendo estudados como ferramentas de apoio a intervenções terapêuticas e educacionais, com resultados promissores no desenvolvimento de habilidades sociais e de comunicação \cite{Kouroupa2022,Vagnetti2024}. Para personalizar a interação, porém, esses robôs coletam continuamente dados sensíveis, como voz, imagem, sinais fisiológicos e registros de comportamento, o que os torna inseparáveis das preocupações de privacidade, sobretudo quando os usuários são crianças \cite{Levinson2024}. No Brasil, a Lei Geral de Proteção de Dados exige que o tratamento de dados de crianças seja feito em seu melhor interesse e com consentimento específico de pelo menos um dos pais ou do responsável legal \cite{LGPD2018}.
+
+Apesar disso, ainda é pouco claro como os robôs sociais voltados a crianças com TEA armazenam e protegem os dados que coletam. Este trabalho aborda esse problema no contexto do Roboldo, descrito a seguir.
+
+O Roboldo é um robô social móvel voltado ao acompanhamento e ao desenvolvimento de crianças neurodivergentes no cotidiano doméstico e educacional. O sistema combina síntese e reconhecimento de fala em linguagem simples, expressões faciais simuladas (animadas e previsíveis), gestos expressivos com os braços, locomoção adaptada com desvio de obstáculos e um tablet no peito com interface tátil de alto contraste e suporte a pictogramas de Comunicação Aumentativa e Alternativa (CAA).
+ 
+Em comparação à sua versão inicial, esta arquitetura utiliza-se de estratégias de intervenção no neurodesenvolvimento. Além disso, adota dois bancos de dados desacoplados para garantir a segurança e a estabilidade da comunicação.
+
+Diante desse cenário, este trabalho busca responder à seguinte questão de pesquisa: quais tecnologias de banco de dados e que arquitetura de dados atendem aos requisitos de privacidade e de desempenho de um robô social voltado a crianças com TEA, em conformidade com a LGPD? Para respondê-la, foi conduzida uma revisão sistemática da literatura, que mostrou que nenhum dos estudos incluídos utiliza um sistema gerenciador de banco de dados nem menciona leis de proteção de dados, seguida de uma análise comparativa de tecnologias de banco de dados e da proposta de uma arquitetura com dois bancos desacoplados.
+ 
+\subsection{Contribuições}
+As principais contribuições deste trabalho são: (i) uma revisão sistemática da literatura sobre o armazenamento e a proteção de dados em robôs sociais para crianças com TEA, que evidencia a ausência de planejamento da arquitetura de dados nesses sistemas; (ii) uma arquitetura de dados com dois bancos desacoplados, um de telemetria e outro de privacidade, ligados apenas por um código opaco, com matriz de acesso e esquema de comunicação MQTT; e (iii) uma análise comparativa de tecnologias de banco de dados que indica as mais promissoras para cada banco, segundo os requisitos do Roboldo e da LGPD.
+ 
+\textbf{Organização.} O restante do artigo está organizado da seguinte forma: a Seção~\ref{sec:objetivos} apresenta os objetivos e o escopo do Roboldo; a Seção~\ref{sec:arq} descreve a arquitetura proposta; a Seção~\ref{sec:met} detalha a metodologia da pesquisa; a Seção~\ref{sec:res} apresenta os resultados da revisão e a análise comparativa das tecnologias de banco de dados; a Seção~\ref{sec:disc} discute os achados; e a Seção~\ref{sec:conc} traz as conclusões e os trabalhos futuros.
+
+ 
+% ------------------------------------------------------------
+\subsection{Trabalhos Relacionados}\label{sec:related}
+Os trabalhos sobre privacidade em robôs sociais têm se concentrado em princípios e métodos de projeto. Horstmann et al. \cite{Horstmann2020} analisam, com base no GDPR, as implicações de privacidade do uso de robôs sociais em residências a partir de quatro casos de uso e propõem medidas técnicas centradas em um aplicativo complementar que oferece transparência, gestão de consentimento e controle sobre a coleta de dados. Heuer et al. \cite{Heuer2021} propõem um \textit{framework} de privacidade baseado em um ciclo de gestão de riscos (identificação, análise e mitigação) e mostram que os riscos vêm não apenas dos sensores do robô, mas também do tratamento dos dados por fabricantes e prestadores de serviço. Levinson et al. \cite{Levinson2024} mostram que pais e crianças têm níveis de conforto diferentes quanto à coleta e ao compartilhamento de informações por robôs sociais em casa. Esses trabalhos, porém, não especificam como os dados devem ser armazenados nem tratam de crianças com TEA.
+
+Na área de bancos de dados, Grzesik e Mrozek \cite{Grzesik2020} compararam TimescaleDB, InfluxDB, Riak TS, PostgreSQL e SQLite em um Raspberry Pi 4, com dados simulados de sensores. O PostgreSQL teve o melhor desempenho na maioria dos testes, mas os autores apontam que recursos como políticas de retenção e agregação automática favorecem os bancos de séries temporais, e que computadores de placa única podem atuar como nós de armazenamento na borda. O estudo, contudo, não considera requisitos de privacidade nem dados pessoais sensíveis.
+
+O presente trabalho se diferencia por unir as duas frentes: propõe uma arquitetura de armazenamento com dois bancos desacoplados para um robô social voltado a crianças com TEA, orientada pela LGPD, e planeja avaliá-la por \textit{benchmarks} em hardware de borda. Os estudos encontrados pela revisão sistemática são discutidos na Seção~\ref{sec:res}.
+
+ 
+% ------------------------------------------------------------
+\section{Objetivos e Escopo}\label{sec:objetivos}
+
+\todo{SÓ UM RASCUNHO PRECISA SER REVISADO. Proposta elaborada a partir da orientação do professor de que os objetivos específicos atuais descrevem requisitos do robô, e não objetivos da pesquisa. Os objetivos originais ainda estão aqui pra gente decidir.}
+
+\subsection{Objetivo geral (proposta)}
+Propor e avaliar uma arquitetura de dois bancos de dados desacoplados para o Roboldo, que separe a telemetria do robô dos dados pessoais da criança e atenda às exigências da LGPD para o tratamento de dados de crianças.
+
+\subsection{Objetivos específicos (proposta)}
+\begin{enumerate}
+\item Identificar, por meio de uma revisão sistemática da literatura, como os robôs sociais para crianças com TEA armazenam e protegem os dados coletados.
+\item Listar as tecnologias de banco de dados mais promissoras para a telemetria e para os dados pessoais, comparando-as com os requisitos do Roboldo.
+\item Definir o modelo de dados de cada banco de acordo com as características do SGBD selecionado.
+\item Avaliar o desempenho dos bancos selecionados por meio de \textit{benchmarks} em hardware de borda.
+\end{enumerate}
+
+\todo{Abaixo, os objetivos originais.}
+
+
+\subsection{Objetivo geral}
+Prover à criança neurodivergente um companheiro robótico previsível, interativo e seguro, projetado para estimular a autonomia, a atenção compartilhada, a comunicação funcional e a autorregulação emocional e sensorial, mantendo pais, cuidadores e terapeutas informados sobre a evolução do desenvolvimento sem violar a privacidade e a intimidade da criança.
+ 
+
+
+\subsection{Objetivos específicos}
+\begin{enumerate}
+\item \textbf{Comunicação e interação social:} conduzir diálogos previsíveis e estruturados, estimulando contato visual, imitação de gestos e alternância de turnos.
+\item \textbf{Rotina e previsibilidade:} disparar lembretes multimodais (voz, pictogramas e animações) para rotinas de escola, higiene, refeições e terapias.
+\item \textbf{Regulação emocional e sensorial:} executar protocolos de acalmamento diante de sobrecarga sensorial, com iluminação suave, ritmos respiratórios guiados e estímulos auditivos calmos.
+\item \textbf{Estímulo cognitivo e intervenção comportamental:} aplicar jogos narrativos baseados em Análise do Comportamento Aplicada (ABA), \textit{Pivotal Response Treatment} (PRT) e Histórias Sociais.
+\item \textbf{Segurança e suporte a crises:} detectar sinais de desconforto agudo ou pedidos de ajuda e notificar os responsáveis cadastrados.
+\item \textbf{Privacidade por projeto:} garantir que áudios, transcrições e dados sensíveis sejam cifrados localmente no robô.
+\item \textbf{Métricas de HRI e terapêuticas:} permitir a coleta anonimizada de métricas de engajamento, atenção compartilhada e resposta afetiva.
+\end{enumerate}
+ 
+\subsection{Escopo}
+\textit{Dentro do escopo:} software embarcado (orquestrador de estados, síntese de fala, gestos e criptografia local); broker MQTT seguro; bancos de dados desacoplados; painel web e móvel para pais, cuidadores e terapeutas; console técnico isolado, sem acesso a dados pessoais identificáveis; e módulo de consentimento dos responsáveis legais, conforme o Art.~14 da LGPD \cite{LGPD2018}.
+ 
+\textit{Fora do escopo:} emissão de diagnóstico clínico formal (o robô atua como ferramenta assistiva); integração automatizada com sistemas hospitalares ou prontuários de terceiros; e navegação totalmente autônoma em ambientes externos sem mapeamento.
+ 
+\subsection{Partes interessadas}
+\begin{table}[htbp]
+\caption{Perfis de usuário e níveis de acesso}
+\begin{center}
+\footnotesize
+\begin{tabular}{p{2.0cm}p{5.8cm}}
+\textbf{Perfil} & \textbf{Nível de acesso} \\
+Criança com TEA & Interface lúdica do robô, sem acesso a configurações \\
+Pais/cuidadores & Painel de Cuidadores (rotina, adesão e alertas) \\
+Terapeuta/educador & Painel de Cuidadores (perfil clínico e relatórios neutros) \\
+Equipe técnica & Console Técnico (apenas telemetria anonimizada) \\
+Pesquisador HRI & Exportação totalmente anonimizada \\
+Encarregado de Dados & Painel de Auditoria de Privacidade \\
+\end{tabular}
+\label{tab:perfis}
+\end{center}
+\end{table}
+
+
+\section{Arquitetura Proposta}\label{sec:arq}
+\subsection{Componentes}
+A arquitetura é composta por: (i) o robô (\textit{edge}), com módulos de percepção, diálogo, controle de atuadores e cofre de chaves local; (ii) o broker MQTT, com TLS e autenticação mútua; (iii) o Serviço de Telemetria, que grava em \texttt{db\_robot\_telemetry}; (iv) o Serviço de Perfil e Privacidade, único ponto de acesso a \texttt{db\_robot\_user\_privacy}; (v) o Orquestrador do Robô; (vi) o Agendador de Lembretes; (vii) o Serviço de Alertas e Notificações; (viii) o Painel de Cuidadores; (ix) o Console Técnico; e (x) o Gerenciador de Chaves e Consentimento.
+ 
+\todo{inserir figura do diagrama de arquitetura (Fig.~1)}
+ 
+\subsection{Princípio de separação}
+Nenhum serviço acessa os dois bancos com identificadores que permitam correlação direta. No banco de telemetria, o robô é identificado por um código de instância opaco. A relação entre esse código e a criança existe apenas em \texttt{db\_robot\_user\_privacy}, na tabela \texttt{usuarios\_assistidos}. Assim, a equipe técnica enxerga o robô, mas nunca a pessoa.
+ 
+\subsection{Matriz de acesso aos bancos}
+\begin{table}[htbp]
+\caption{Matriz de acesso (proposta inicial, a validar)}
+\begin{center}
+\footnotesize
+\begin{tabular}{p{1.9cm}p{2.7cm}p{2.7cm}}
+\toprule
+\textbf{Sistema} & \textbf{db\_robot\_telemetry} & \textbf{db\_robot\_user\_privacy} \\
+\midrule
+Serviço de Telemetria & Leitura/escrita & Sem acesso \\
+Serviço de Perfil e Privacidade & Sem acesso & Leitura/escrita \\
+Orquestrador & Escrita de eventos & Leitura via API \\
+Agendador de Lembretes & Sem acesso & Leitura via API \\
+Serviço de Alertas & Sem acesso & Leitura via API \\
+Painel de Cuidadores & Sem acesso & Leitura/escrita via API \\
+Console Técnico & Somente leitura & Sem acesso \\
+Gerenciador de Chaves & Sem acesso & Escrita (consentimentos) \\
+\bottomrule
+\end{tabular}
+\label{tab:acesso}
+\end{center}
+\end{table}
+ 
+\todo{descrever a responsabilidade e o tipo de dado de cada sistema da matriz}
+ 
+\subsection{Comunicação com o robô (MQTT)}
+A comunicação em tempo real entre o robô e os serviços de \textit{backend} utiliza MQTT sobre TLS 1.3 com autenticação mútua (mTLS) por certificado individual. Cada robô acessa apenas o seu prefixo de tópicos, \texttt{roboldo/\{codigo\_instancia\}/}. As diretrizes são: canal cifrado com um certificado por robô; isolamento por prefixo com ACLs; identificação exclusiva pelo código opaco, sem dados pessoais nos tópicos; e permanência local e cifrada de áudio, transcrições e perfil.
+ 
+\todo{definir níveis de QoS por tipo de mensagem (SOS com QoS mais alto) e política de rotação de certificados}
+ 
+\begin{table}[htbp]
+\caption{Estrutura de tópicos MQTT (sugestão inicial)}
+\begin{center}
+\footnotesize
+\begin{tabular}{p{3.3cm}p{1.2cm}p{2.7cm}}
+\textbf{Tópico} & \textbf{Direção} & \textbf{Conteúdo} \\
+\texttt{.../telemetria/hd} & robô$\to$nuvem & Bateria, falhas \\
+\texttt{.../eventos/atividade} & robô$\to$nuvem & Eventos de jogos, sem identificação \\
+\texttt{.../alertas/sos} & robô$\to$nuvem & Crise ou pedido de ajuda \\
+\texttt{.../comandos} & nuvem$\to$robô & Comandos autorizados \\
+\texttt{.../config} & nuvem$\to$robô & Rotinas e ajustes \\
+\end{tabular}
+\label{tab:topicos}
+\end{center}
+\end{table}
+ 
+\section{Metodologia}\label{sec:met}
+Esta pesquisa adota uma abordagem quantitativa, de natureza aplicada: uma revisão sistemática da literatura levanta as tecnologias de banco de dados adotadas em robôs sociais para crianças com TEA e fundamenta a seleção das tecnologias, cujo comportamento é depois medido por meio de testes de desempenho (\textit{benchmarks}) em condições simuladas. O trabalho foi organizado em quatro etapas:
+\begin{enumerate}
+\item \textbf{Revisão sistemática da literatura:} identificação dos bancos de dados e das arquiteturas de dados utilizados ou propostos em robôs sociais para crianças com TEA, descrita nesta seção.
+\item \textbf{Análise comparativa de tecnologias:} definição dos requisitos de armazenamento do Roboldo e comparação de tecnologias candidatas com base em sua documentação oficial, para selecionar as mais promissoras para cada banco (Seção~\ref{sec:res}).
+\item \textbf{Modelagem:} definição do modelo de dados de cada banco de acordo com as características do SGBD selecionado.
+\item \textbf{Avaliação por \textit{benchmarks}:} medição do desempenho das tecnologias selecionadas em hardware de borda, com dados sintéticos, para confirmar a escolha.
+\end{enumerate}
+
+Na primeira etapa, a revisão sistemática seguiu as diretrizes PRISMA 2020 \cite{Page2021}, com o objetivo de identificar quais bancos de dados e estratégias de arquitetura de dados são utilizados ou propostos em robôs sociais assistivos voltados a crianças com TEA, e como esses sistemas tratam a segurança e a privacidade dos dados. A adequação de cada tecnologia às necessidades do Roboldo é analisada à parte, na comparação técnica entre tecnologias de banco de dados. O protocolo foi documentado na ferramenta Parsifal e não foi registrado em plataforma pública.
+ 
+\subsection{Pergunta de pesquisa (PICOC)}
+\begin{itemize}
+\item \textbf{P (População):} crianças com Transtorno do Espectro Autista.
+\item \textbf{I (Intervenção):} robôs sociais assistivos e de terapia (\textit{Socially Assistive Robotics} e \textit{Robot-Assisted Therapy}).
+\item \textbf{C (Comparação):} arquiteturas de bancos de dados (relacional $\times$ NoSQL, séries temporais ou vetorial; centralizada $\times$ \textit{edge}/desacoplada).
+\item \textbf{O (Desfechos):} segurança e privacidade de dados infantis, latência no controle sensorial, armazenamento de perfis comportamentais e eficiência do acompanhamento terapêutico.
+\item \textbf{C (Contexto):} ambientes domésticos e educacionais.
+\end{itemize}
+
+A partir do PICOC, foram definidas cinco perguntas de pesquisa:
+\begin{enumerate}
+\item[RQ1:] Quais bancos de dados e estratégias de arquitetura de dados são utilizados ou propostos em robôs sociais assistivos para crianças com TEA?
+\item[RQ2:] Como esses sistemas armazenam e organizam os diferentes tipos de dados gerados na interação, como telemetria, eventos de atividades, perfis comportamentais e sensoriais e mídia?
+\item[RQ3:] Quais mecanismos de segurança, privacidade e conformidade legal (como LGPD, GDPR e COPPA) são adotados para proteger os dados das crianças?
+\item[RQ4:] Quais requisitos de desempenho, como latência e processamento local (\textit{edge}), são relatados para o controle sensorial e a interação em tempo real?
+\item[RQ5:] Quais limitações e lacunas relacionadas ao gerenciamento de dados são apontadas nesses estudos?
+\end{enumerate}
+ 
+\subsection{Bases e strings de busca}
+As buscas foram realizadas em quatro bases: PubMed/MEDLINE e Scopus, em 21/10/2026, e IEEE Xplore e ACM Digital Library, em 28/10/2026. O acesso ao Scopus, ao IEEE Xplore e à ACM Digital Library foi feito pelo Portal de Periódicos da CAPES. As strings foram organizadas em três eixos combinados pelo operador AND: (1) população, crianças com autismo; (2) intervenção, robótica social ou terapia assistida por robôs; e (3) arquitetura do sistema, ligada à comparação entre modelos de dados. A lógica é a mesma em todas as bases, adaptada à sintaxe de cada uma, com recorte temporal de 2018 a 2026. As strings originais do IEEE Xplore e da ACM Digital Library mostraram-se mais restritivas que a do Scopus e foram harmonizadas com ela, adotada como referência. As strings completas constam no Apêndice.
+ 
+\subsection{Critérios de elegibilidade}
+\begin{table}[htbp]
+\caption{Critérios de inclusão (CI) e exclusão (CE)}
+\begin{center}
+\footnotesize
+\begin{tabular}{L{1.4cm}L{3.1cm}L{2.9cm}}
+\toprule
+\textbf{Categoria} & \textbf{Inclusão} & \textbf{Exclusão} \\
+\midrule
+Público-alvo & CI1: crianças ou adolescentes com TEA & CE1: apenas adultos sem foco em autismo, ou público idoso \\
+Tecnologia & CI2: robôs sociais com software, banco de dados ou controle sensorial & CE2: robôs industriais, próteses ou brinquedos passivos \\
+Dados & CI3: armazenamento, perfil de usuário, telemetria ou privacidade & CE3: apenas design mecânico externo \\
+Tipo de estudo & CI4: periódicos e anais com revisão por pares (2018--2026) & CE4: resumos expandidos, revisões informais, textos opinativos; CE7: revisões de literatura de qualquer tipo \\
+Integridade & -- & CE5: publicações retratadas \\
+Geral & -- & CE6: não atende a um ou mais critérios de inclusão \\
+\bottomrule
+\end{tabular}
+\label{tab:criterios}
+\end{center}
+\end{table}
+
+Os critérios de elegibilidade são apresentados na Tabela~\ref{tab:criterios}. Os critérios CE5, CE6 e CE7 foram incluídos durante a condução da revisão, por decisão da dupla, e a busca não teve restrição de idioma. O CI3 foi aplicado de forma estrita: foram aceitos apenas os estudos cujo título ou resumo menciona explicitamente armazenamento ou banco de dados (como sistema, e não como base bibliográfica ou conjunto de imagens), gerenciamento ou arquitetura de dados, perfil de usuário, telemetria ou registro de dados, ou privacidade e segurança de dados. Estudos que apenas coletam ou analisam dados não atendem ao CI3. Revisões de literatura foram excluídas (CE7) porque a pergunta de pesquisa trata de como os sistemas armazenam dados, o que é relatado em estudos primários.
+ 
+\subsection{Processo de seleção}
+Os registros foram exportados de cada base em formato BibTeX e importados na ferramenta Parsifal. Os duplicados foram identificados pela função automática da ferramenta e por uma conferência dos arquivos por título e DOI, que encontrou dois pares não reconhecidos pela ferramenta. A triagem foi feita em duas etapas, primeiro por título e depois por resumo; na triagem por título, em caso de dúvida, o registro seguia para a leitura do resumo. Os relatórios aprovados foram então lidos na íntegra para a decisão final de elegibilidade. Por decisão da dupla, todas as etapas foram conduzidas por um único revisor, com apoio de uma ferramenta de inteligência artificial generativa, que sugeria uma decisão e o critério correspondente para cada registro. Todas as decisões finais foram tomadas pelo revisor e registradas no Parsifal.
+
+\subsection{Uso de inteligência artificial generativa}
+A revisão utilizou uma ferramenta de inteligência artificial (IA) generativa como apoio à escrita do artigo; nenhuma IA generativa foi utilizada na extração de dados. Seu uso adicional limitou-se à organização do texto do manuscrito e a correções pontuais de redação. Todas as respostas foram tratadas como sugestões: o revisor manteve a responsabilidade integral pelas decisões e pelos registros no Parsifal. Quando havia divergência ou baixa confiança, o registro era reavaliado manualmente pelo outro autor, com conferência direta no texto-fonte. Nenhum dado sensível de participantes foi inserido na ferramenta; foram utilizados apenas informações bibliográficas e trechos necessários à análise do estudo. Na correção do texto, foi utilizado o modelo Claude Opus 5.5.
+
+\subsection{Matriz de extração de dados}
+Para padronizar a análise, foi elaborada uma matriz com seis módulos: (1) identificação e contexto metodológico; (2) plataforma robótica e interação multimodal; (3) arquitetura de dados; (4) telemetria e sensoriamento para TEA (\texttt{db\_robot\_telemetry}); (5) perfil, privacidade e proteção infantil (\texttt{db\_robot\_user\_privacy}); e (6) resultados clínicos, terapêuticos e gargalos tecnológicos. Por decisão da dupla, foi acrescentado ao módulo 6 um campo para os métodos de análise de dados. A extração foi feita em planilha compartilhada entre os autores, pelo mesmo revisor, e conferida contra os textos completos. Informações não relatadas pelos estudos foram registradas como ``não informado''. \todo{tabela resumida dos campos de cada módulo, se couber no limite de páginas}
+
+\subsection{Avaliação de qualidade}
+A qualidade dos estudos incluídos foi avaliada com um checklist de seis perguntas, elaborado para o tema da revisão e configurado no Parsifal: Q1, o estudo descreve claramente o objetivo e o contexto (participantes, robô e ambiente)?; Q2, descreve quais dados são coletados na interação?; Q3, descreve como e onde os dados são armazenados?; Q4, descreve medidas de proteção dos dados (ética, consentimento, anonimização ou segurança)?; Q5, apresenta implementação ou avaliação prática do sistema?; e Q6, discute suas limitações? Cada pergunta foi respondida com Sim (1,0), Parcial (0,5) ou Não (0,0), com nota máxima de 6,0. Não foi adotada nota de corte: a avaliação qualifica a confiança em cada estudo na síntese e não exclui estudos.
+
+\subsection{Técnicas de análise dos dados}
+Na revisão sistemática, os dados extraídos foram analisados por síntese descritiva e comparativa, organizada pelas perguntas de pesquisa (RQ1 a RQ5), com a contagem dos estudos por tipo de armazenamento e de proteção dos dados e com as notas da avaliação de qualidade. Na análise comparativa, cada tecnologia foi classificada, para cada requisito, como atende (Sim), atende parcialmente (Parcial) ou não atende (Não), com base em sua documentação oficial. Nos \textit{benchmarks}, serão coletadas métricas de desempenho, como o tempo de resposta das consultas, a taxa de inserção de registros e o uso de memória e de disco, a partir de repetições de cada teste, e os resultados serão analisados por estatística descritiva (média, desvio-padrão e percentis). \todo{detalhar o hardware, as cargas de trabalho e o número de repetições dos benchmarks, a definir com a dupla}
+ 
+% ------------------------------------------------------------
+\section{Resultados}\label{sec:res}
+\subsection{Seleção dos estudos}
+As buscas identificaram 107 registros (PubMed: 19; Scopus: 59; IEEE Xplore: 23; ACM Digital Library: 6). Foram removidos 29 duplicados, todos envolvendo o Scopus, que indexa as outras três bases, restando 78 registros para a triagem. Na triagem por título, 20 registros foram excluídos: 17 por não atenderem aos critérios de inclusão (CE6), entre eles volumes inteiros de anais sem autoria e registros em que a sigla ``ASD'' designa outro conceito; 2 publicações retratadas (CE5); e 1 estudo exclusivamente com idosos (CE1). Na triagem por resumo, 52 registros foram excluídos: 33 revisões de literatura (CE7), 18 por não atenderem aos critérios de inclusão (CE6), quase sempre por não tratarem de armazenamento ou banco de dados (CI3), e 1 estudo apenas com adultos neurotípicos (CE1). Dos seis relatórios buscados para leitura completa, um não foi recuperado por falta de acesso institucional \cite{Lin2023} e um foi excluído por não utilizar robô \cite{Wan2022} (CE6). Ao final, quatro estudos foram incluídos na revisão (Fig.~\ref{fig:prisma}).
+
+\begin{figure}[htbp]
+\centerline{\includegraphics[width=\columnwidth]{fluxograma_prisma_artigo.png}}
+\caption{Fluxograma PRISMA 2020 da seleção dos estudos.}
+\label{fig:prisma}
+\end{figure} 
+
+\subsection{Síntese dos estudos incluídos}
+Os quatro estudos incluídos foram publicados entre 2019 e 2026: dois no Japão, um na Romênia, dentro de um consórcio europeu, e um nos Estados Unidos (Tabela~\ref{tab:estudos}). Três são estudos empíricos com crianças e utilizam o robô NAO. O quarto \cite{Yang2025} é uma proposta conceitual, apresentada em trilha de pôsteres, sem participantes nem implementação; foi incluído por ser o único trabalho que descreve uma arquitetura de dados, e seus resultados são interpretados com essa ressalva. As amostras variam de 6 a 61 crianças, e o estudo de Lee e Stefanov \cite{Lee2026} inclui também crianças com outros transtornos do neurodesenvolvimento. Apenas Billing et al. \cite{Billing2020} acompanharam as crianças ao longo de várias sessões, totalizando 3.121 sessões de terapia.
+
+\begin{table}[htbp]
+\caption{Características dos estudos incluídos}
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{L{1.4cm}L{2.1cm}L{1.8cm}L{1.8cm}}
+\toprule
+\textbf{Estudo} & \textbf{País e participantes} & \textbf{Robô} & \textbf{Sessões e contexto} \\
+\midrule
+Hirokawa et al. \cite{Hirokawa2019} & Japão; 10 crianças com TEA analisadas (média de 11,4 anos) & NAO teleoperado & 1 sessão; sala com observação \\
+Billing et al. \cite{Billing2020} & Romênia; 61 crianças com TEA (3 a 6 anos) & NAO com autonomia supervisionada & 3.121 sessões; clínica \\
+	Yang \cite{Yang2025} & EUA; sem participantes (proposta conceitual) & Robô de borda genérico & Uso hospitalar previsto \\
+Lee e Stefanov \cite{Lee2026} & Japão; 6 crianças, 3 com TEA (média de 7 anos) & NAO V5 autônomo & 1 sessão de 30 min; contraturno escolar \\
+\bottomrule
+\end{tabular}
+\label{tab:estudos}
+\end{center}
+\end{table} 
+
+\subsection{Arquiteturas de dados encontradas}
+Nenhum dos quatro estudos incluídos utiliza ou nomeia um sistema gerenciador de banco de dados (SGBD), o que responde à RQ1 (Tabela~\ref{tab:armazenamento}). Os dados são guardados em arquivos JSON validados por um esquema formal e publicados em repositório público \cite{Billing2020}, em pastas locais com imagens e arquivos de texto \cite{Lee2026}, na nuvem do fabricante de um sensor vestível \cite{Lee2026} ou em um ``banco de dados pessoal'' citado apenas no resumo, sem tecnologia informada 	\cite{Hirokawa2019}. Somente a proposta conceitual de 	Yang \cite{Yang2025} descreve uma arquitetura de dados, organizada em camadas (sensores IoT, robô na borda e servidores em nuvem), mas sem definir as tecnologias de armazenamento.
+
+Quanto à organização dos dados (RQ2), os estudos registram sinais de sensores, eventos da interação e mídia bruta (vídeo, áudio e imagens), e a sincronização entre as fontes é feita por carimbo de tempo. Billing et al. \cite{Billing2020} é o único trabalho com um esquema formal para os dados.
+
+Quanto à proteção dos dados (RQ3), todos os estudos com participantes relatam aprovação por comitê de ética e consentimento ou informação dos pais, mas nenhum menciona leis de proteção de dados, como LGPD, GDPR ou COPPA, nem o uso de criptografia. Billing et al. \cite{Billing2020} separam os dados identificáveis (vídeo e áudio, não publicados) dos dados não identificáveis (publicados), estratégia próxima da proposta deste trabalho. Em sentido oposto, Lee e Stefanov \cite{Lee2026} transmitem dados de sensores pelo protocolo Telnet, sem criptografia, para a nuvem de terceiros.
+
+Nenhum estudo mede a latência do sistema (RQ4); 	Yang \cite{Yang2025} apenas aponta o processamento na borda como forma de reduzi-la. Por fim, as limitações relatadas são clínicas e de hardware, como amostras pequenas, conforto dos sensores vestíveis e ruído nos sinais, e nenhum estudo trata o gerenciamento de dados como problema (RQ5). Esse resultado indica uma lacuna na literatura: nos robôs sociais para crianças com TEA, a forma de armazenar e proteger os dados não é planejada como parte do desenvolvimento do sistema. Os estudos concentram-se na interação com a criança e nos resultados terapêuticos, e o armazenamento aparece apenas como um detalhe operacional.
+
+\begin{table}[htbp]
+\caption{Armazenamento e proteção de dados nos estudos incluídos}
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{L{1.4cm}L{3.0cm}L{2.7cm}}
+\toprule
+\textbf{Estudo} & \textbf{Armazenamento} & \textbf{Proteção dos dados} \\
+\midrule
+Hirokawa et al. \cite{Hirokawa2019} & Local, em computador; ``banco de dados pessoal'' sem tecnologia informada & Comitê de ética e consentimento dos pais; criptografia não informada \\
+Billing et al. \cite{Billing2020} & Arquivos JSON com esquema formal, em repositório público; sem SGBD & Separação entre dados identificáveis e não identificáveis; comitê de ética \\
+	Yang \cite{Yang2025} & Camadas IoT, borda e nuvem; tecnologias não definidas & Não informada \\
+Lee e Stefanov \cite{Lee2026} & Pastas locais (imagens e texto) e nuvem do fabricante do sensor; sem SGBD & Comitê de ética; envio por Telnet, sem criptografia \\
+\bottomrule
+\end{tabular}
+\label{tab:armazenamento}
+\end{center}
+\end{table}
+
+\subsection{Avaliação de qualidade dos estudos}
+As notas variaram de 1,5 a 6,0 (Tabela~\ref{tab:qualidade}). Billing et al. \cite{Billing2020} obteve a nota máxima, por descrever o esquema dos dados, o repositório e a separação entre dados identificáveis e não identificáveis. Lee e Stefanov \cite{Lee2026} e Hirokawa et al. \cite{Hirokawa2019} obtiveram notas altas, com perda de pontos na descrição da proteção dos dados (Q4) e, no caso de Hirokawa et al., também na descrição do armazenamento (Q3). Yang \cite{Yang2025} obteve a menor nota, coerente com sua natureza de proposta conceitual, sem implementação, sem medidas de proteção dos dados e sem discussão de limitações. A pergunta com pior desempenho foi a Q4, plenamente atendida por apenas um estudo, o que reforça a lacuna apontada na RQ3.
+
+\begin{table}[htbp]
+\caption{Avaliação de qualidade dos estudos incluídos}
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{L{2.0cm}cccccc c}
+\toprule
+\textbf{Estudo} & \textbf{Q1} & \textbf{Q2} & \textbf{Q3} & \textbf{Q4} & \textbf{Q5} & \textbf{Q6} & \textbf{Nota} \\
+\midrule
+Billing et al. \cite{Billing2020} & S & S & S & S & S & S & 6,0 \\
+Lee e Stefanov \cite{Lee2026} & S & S & S & P & S & S & 5,5 \\
+Hirokawa et al. \cite{Hirokawa2019} & S & S & P & P & S & S & 5,0 \\
+Yang \cite{Yang2025} & P & P & P & N & N & N & 1,5 \\
+\bottomrule
+\end{tabular}
+\label{tab:qualidade}
+\end{center}
+\vspace{-4pt}
+{\footnotesize S = Sim (1,0); P = Parcial (0,5); N = Não (0,0). Nota máxima: 6,0.}
+\end{table}
+ 
+\begin{table*}[htbp]
+\caption{Requisitos do Roboldo $\times$ tecnologias de banco de dados}
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{L{3.4cm}L{2.3cm}L{2.2cm}L{2.2cm}L{2.4cm}L{2.3cm}}
+\toprule
+\textbf{Requisito} & \textbf{PostgreSQL} & \textbf{TimescaleDB} & \textbf{InfluxDB 3 Core} & \textbf{SQLite + SQLCipher} & \textbf{MongoDB Community} \\
+\midrule
+R1: séries temporais & Parcial & Sim & Sim & Não & Sim \\
+R2: relacional, com integridade referencial & Sim & Sim & Não & Sim & Parcial \\
+R3: criptografia em repouso & Parcial (colunas com pgcrypto; disco) & Parcial (como o PostgreSQL) & Não nativa (disco) & Sim (AES-256) & Não (só Enterprise) \\
+R4: controle de acesso granular & Sim (por linha) & Sim (por linha) & Parcial (tokens) & Não (sistema operacional) & Sim \\
+R5: retenção automática & Não nativa & Sim & Sim & Não & Sim \\
+R6: execução leve na borda & Sim & Sim & Sim & Sim (embarcado) & Parcial (exige ARMv8.2-A) \\
+R7: licença aberta e gratuita & Sim & Parcial (Timescale License) & Sim (MIT/Apache 2) & Sim (domínio público; BSD) & Não (SSPL) \\
+\bottomrule
+\end{tabular}
+\label{tab:bancos}
+\end{center}
+\end{table*}
+
+\subsection{Análise do estado da arte dos bancos de dados}
+A partir da arquitetura proposta (Seção~\ref{sec:arq}) e das exigências da LGPD \cite{LGPD2018}, foram definidos sete requisitos para o armazenamento de dados do Roboldo: R1, armazenar séries temporais de telemetria em grande volume; R2, representar dados relacionados com integridade referencial, como criança, responsáveis e consentimentos; R3, criptografar os dados em repouso; R4, controlar o acesso de forma granular; R5, eliminar automaticamente os dados após um prazo de retenção; R6, executar de forma leve em hardware de borda, como o Raspberry Pi; e R7, ser distribuído sob licença aberta e gratuita. Cinco tecnologias amplamente utilizadas foram analisadas com base em sua documentação oficial (Tabela~\ref{tab:bancos}): PostgreSQL, TimescaleDB, InfluxDB 3 Core, SQLite com a extensão SQLCipher e MongoDB Community.
+
+Para o banco de telemetria, TimescaleDB e InfluxDB 3 Core são os candidatos mais promissores. O TimescaleDB é uma extensão do PostgreSQL que acrescenta particionamento automático por tempo, compressão e políticas de retenção; esses recursos são distribuídos sob a Timescale License, de uso gratuito, exceto para a oferta do banco como serviço \cite{TimescaleDoc}. O InfluxDB 3 Core é um banco de séries temporais com licença MIT/Apache 2, indicado pelo fabricante para implantações na borda, com períodos de retenção que eliminam automaticamente os dados expirados \cite{InfluxDoc}; não oferece, porém, modelo relacional, e a criptografia em repouso depende do sistema de arquivos.
+
+Para o banco de privacidade, o PostgreSQL atende ao maior número de requisitos: é relacional, oferece políticas de segurança por linha (\textit{row-level security}), que restringem quais registros cada perfil pode ler ou alterar \cite{PostgresRLS}, e permite cifrar colunas sensíveis com a extensão pgcrypto. A versão comunitária não possui criptografia transparente de dados em repouso, que deve ser obtida no nível do disco \cite{PostgresEnc}.
+
+No robô, onde áudio, transcrições e perfil devem permanecer cifrados localmente, o SQLite com SQLCipher é o mais adequado: o SQLite é um banco embarcado, sem servidor e sem configuração \cite{SQLiteAbout}, e o SQLCipher acrescenta criptografia AES de 256 bits a todo o arquivo do banco \cite{SQLCipher}. Como o SQLite não possui usuários nem permissões próprios, o controle de acesso fica a cargo do sistema operacional e do cofre de chaves do robô.
+
+O MongoDB Community foi descartado: embora ofereça coleções de séries temporais e índices que eliminam documentos após um prazo \cite{MongoTTL}, a criptografia em repouso é exclusiva da edição Enterprise \cite{MongoEnc}, a licença SSPL impõe restrições a quem oferece o banco como serviço e o modelo de documentos não garante integridade referencial. Assim, propõe-se o TimescaleDB para \texttt{db\_robot\_telemetry}, com o InfluxDB 3 Core como alternativa, o PostgreSQL para \texttt{db\_robot\_user\_privacy} e o SQLite com SQLCipher para o armazenamento local no robô. A escolha entre os candidatos será confirmada por testes de desempenho em hardware de borda.
+
+
+
+ 
+% ------------------------------------------------------------
+\section{Discussão}\label{sec:disc}
+A revisão indica que, nos robôs sociais para crianças com TEA, o armazenamento de dados ainda não é tratado como uma decisão de projeto. Embora esses sistemas lidem com dados sensíveis de crianças, como voz, imagem, sinais fisiológicos e registros de comportamento, nenhum dos estudos incluídos utiliza um SGBD, descreve o uso de criptografia ou menciona leis de proteção de dados. A avaliação de qualidade reforça esse quadro: a descrição das medidas de proteção dos dados (Q4) foi o critério com pior desempenho. Esse cenário contrasta com as exigências da LGPD para o tratamento de dados de crianças \cite{LGPD2018} e com as preocupações de privacidade associadas ao uso de robôs sociais por famílias \cite{Levinson2024}.
+
+Os achados também sustentam as escolhas da arquitetura proposta. A separação entre dados identificáveis e não identificáveis adotada por Billing et al. \cite{Billing2020}, que publicaram apenas os dados não identificáveis do estudo DREAM, é o princípio que o Roboldo leva para a própria arquitetura, ao manter a identidade da criança exclusivamente em \texttt{db\_robot\_user\_privacy}. O registro de sinais e eventos com carimbo de tempo, comum aos estudos empíricos, corresponde à natureza de séries temporais da telemetria, o que motiva o uso de um banco especializado nesse tipo de dado. A arquitetura em camadas proposta por Yang \cite{Yang2025}, com processamento na borda, é coerente com o armazenamento local e cifrado no robô. Em sentido oposto, o envio de dados de sensores sem criptografia para a nuvem de terceiros, relatado por Lee e Stefanov \cite{Lee2026}, ilustra o risco que a comunicação por MQTT com TLS e a criptografia local buscam evitar.
+
+Os resultados da revisão devem ser interpretados com cautela. O número de estudos incluídos é pequeno, e um deles é uma proposta conceitual, sem implementação e com a menor nota na avaliação de qualidade. Um relatório não foi recuperado, o que pode ter deixado de fora evidências relevantes. A triagem, a extração e a avaliação de qualidade foram conduzidas por um único revisor, sem conferência independente, o que aumenta o risco de viés de seleção e de interpretação. A aplicação estrita do CI3 e a exclusão de revisões de literatura podem ter excluído estudos que tratam do armazenamento de dados de forma indireta, e a busca em quatro bases pode ter omitido trabalhos indexados em outras fontes. Por fim, o instrumento de avaliação de qualidade foi elaborado para esta revisão e não foi validado.
+
+\todo{discutir os resultados da modelagem e dos benchmarks quando estiverem disponíveis}
+ 
+% ------------------------------------------------------------
+\section{Conclusão e Trabalhos Futuros}\label{sec:conc}
+\todo{síntese da proposta, validação da matriz de acesso, implementação e avaliação com famílias e terapeutas}
+ 
+
+\section*{Apêndice -- Strings de busca}
+\label{sec:apendice}
+Strings finais utilizadas em cada base, com o recorte temporal de 2018 a 2026. As strings originais do IEEE Xplore e da ACM Digital Library, substituídas pelas versões revisadas, constam no relatório PRISMA da revisão.
+
+\textbf{PubMed (21/10/2026; 19 registros):}
+{\raggedright\footnotesize\texttt{("Autism Spectrum Disorder"[Mesh] OR "autism"[Title/Abstract] OR "autistic"[Title/Abstract] OR "ASD"[Title/Abstract]) AND ("social robot*"[Title/Abstract] OR "socially assistive robot*"[Title/Abstract] OR "robot-assisted therapy"[Title/Abstract] OR "Robotics"[Mesh]) AND ("Database Management Systems"[Mesh] OR "Databases, Factual"[Mesh] OR "database*"[Title/Abstract] OR "data storage"[Title/Abstract] OR "data architecture"[Title/Abstract] OR "NoSQL"[Title/Abstract])}\par}
+
+\textbf{Scopus (21/10/2026; 59 registros):}
+{\raggedright\footnotesize\texttt{TITLE-ABS-KEY ( ("autism spectrum disorder" OR "autis*" OR "ASD") AND ("social robot*" OR "socially assistive robot*" OR "robot-assisted therapy" OR "human-robot interaction" OR "HRI") AND ("database*" OR "data storage" OR "data architecture" OR "data management" OR "NoSQL" OR "relational" OR "time-series" OR "edge") ) AND PUBYEAR > 2017 AND PUBYEAR < 2027}\par}
+
+\textbf{IEEE Xplore (28/10/2026; 23 registros; string revisada):}
+{\raggedright\footnotesize\texttt{("All Metadata":"autism spectrum disorder" OR "All Metadata":autis* OR "All Metadata":"ASD") AND ("All Metadata":"social robot*" OR "All Metadata":"socially assistive robot*" OR "All Metadata":"robot-assisted therapy" OR "All Metadata":"human-robot interaction" OR "All Metadata":"HRI") AND ("All Metadata":database* OR "All Metadata":"data storage" OR "All Metadata":"data architecture" OR "All Metadata":"data management" OR "All Metadata":"NoSQL" OR "All Metadata":"relational" OR "All Metadata":"time-series" OR "All Metadata":"edge")}\par}
+
+\textbf{ACM Digital Library (28/10/2026; 6 registros; string revisada):}
+{\raggedright\footnotesize\texttt{(Title:(autis* OR "autism spectrum disorder" OR "ASD") OR Abstract:(autis* OR "autism spectrum disorder" OR "ASD") OR Keyword:(autis* OR "autism spectrum disorder" OR "ASD")) AND (Title:("social robot" OR "social robots" OR "socially assistive robot" OR "socially assistive robots" OR "robot-assisted therapy" OR "human-robot interaction" OR "HRI") OR Abstract:("social robot" OR "social robots" OR "socially assistive robot" OR "socially assistive robots" OR "robot-assisted therapy" OR "human-robot interaction" OR "HRI") OR Keyword:("social robot" OR "social robots" OR "socially assistive robot" OR "socially assistive robots" OR "robot-assisted therapy" OR "human-robot interaction" OR "HRI")) AND (Title:(database* OR "data storage" OR "data architecture" OR "data management" OR NoSQL OR relational OR "time-series" OR edge) OR Abstract:(database* OR "data storage" OR "data architecture" OR "data management" OR NoSQL OR relational OR "time-series" OR edge) OR Keyword:(database* OR "data storage" OR "data architecture" OR "data management" OR NoSQL OR relational OR "time-series" OR edge))}\par}
+
+\section*{Agradecimentos}
+\todo{agência de fomento, se houver; caso contrário, remover}
+ 
+
+
+\bibliographystyle{IEEEtran}
+\bibliography{referencias}
+
+\end{document}
