@@ -1,0 +1,46 @@
+% Fig. -- diagrama de sequência: (a) telemetria; (b) sincronização das rotinas com RLS
+\begin{tikzpicture}[font=\scriptsize, >=Stealth,
+    ator/.style={draw, rounded corners=1pt, fill=gray!15, align=center, inner sep=2pt,
+                 minimum width=1.55cm, minimum height=7mm},
+    msg/.style={->, thick},
+    resp/.style={->, dashed},
+    txt/.style={font=\tiny, fill=white, inner sep=0.8pt},
+    nota/.style={draw, fill=yellow!12, font=\tiny, align=left, inner sep=2pt}]
+
+\def\dx{1.85}
+\foreach \n/\t [count=\i from 0] in {R/Robô, B/Broker\\MQTT, S/Serviço de\\Telemetria, T/TimescaleDB,
+                                     O/Orques-\\trador, A/API de\\Privacidade, P/PostgreSQL}
+    \node[ator] (\n) at (\i*\dx, 0) {\t};
+\def\fim{-7.95}
+\foreach \n in {R,B,S,T,O,A,P}
+    \draw[gray] (\n.south) -- (\n.south |- 0,\fim);
+
+% ---------------- (a) telemetria
+\node[font=\tiny\bfseries, anchor=west] at (-0.75,-0.75) {(a) telemetria, 10 Hz};
+\draw[msg] (R |- 0,-1.15) -- node[txt, above] {PUBLISH atuadores (QoS 1)} (B |- 0,-1.15);
+\draw[msg] (B |- 0,-1.55) -- node[txt, above] {ACL: só o próprio prefixo} (S |- 0,-1.55);
+\node[nota, right=1mm] at (S |- 0,-1.95) {lote a cada 100 ms};
+\draw[msg] (S |- 0,-2.45) -- node[txt, above] {INSERT} (T |- 0,-2.45);
+\draw[resp] (T |- 0,-2.8) -- node[txt, below] {COMMIT} (S |- 0,-2.8);
+\draw[|<->|, red!70!black] ([xshift=-3mm]R |- 0,-1.15) -- node[txt, left, text=red!70!black, align=right] {latência\\ medida} ([xshift=-3mm]R |- 0,-2.8);
+
+% ---------------- (b) sincronização das rotinas
+\node[font=\tiny\bfseries, anchor=west] at (-0.75,-3.45) {(b) sincronização das rotinas};
+\draw[msg] (O |- 0,-3.85) -- node[txt, above] {rotinas(código)} (A |- 0,-3.85);
+\draw[msg] (A |- 0,-4.3) -- node[txt, above] {perfil = robô} (P |- 0,-4.3);
+\node[nota, anchor=north east] at ([xshift=4mm]P |- 0,-4.5)
+    {RLS: só a criança desse\\ código, com consentimento\\ ``interação''};
+\draw[resp] (P |- 0,-5.55) -- node[txt, above] {linhas permitidas} (A |- 0,-5.55);
+\draw[resp] (A |- 0,-5.95) -- (O |- 0,-5.95);
+\draw[msg] (O |- 0,-6.4) -- node[txt, above] {PUBLISH \texttt{roboldo/\{código\}/config}} (B |- 0,-6.4);
+\draw[msg] (B |- 0,-6.85) -- node[txt, above] {só o robô do código} (R |- 0,-6.85);
+\node[nota, anchor=north west] at ([xshift=-4mm]R |- 0,-7.1) {grava no SQLite + SQLCipher\\ (funciona sem rede)};
+
+% ---------------- domínios
+\begin{scope}[on background layer]
+\fill[blue!4]  ([xshift=-1mm]S.north west) rectangle ([xshift=1mm]T.east |- 0,\fim);
+\fill[green!5] ([xshift=-1mm]O.north west) rectangle ([xshift=1mm]P.east |- 0,\fim);
+\end{scope}
+\node[font=\tiny\itshape, anchor=north] at ($(S)!0.5!(T) + (0,-7.7)$) {domínio técnico};
+\node[font=\tiny\itshape, anchor=north] at ($(O)!0.5!(P) + (0,-7.7)$) {domínio pessoal};
+\end{tikzpicture}

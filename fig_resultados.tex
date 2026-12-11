@@ -1,0 +1,35 @@
+% Fig. -- resultados dos benchmarks (dados em sistema/resultados/latex, gerados por gerar_latex.py)
+\pgfplotsset{
+  roboldo/.style={width=\columnwidth, height=3.6cm, font=\scriptsize,
+    axis lines=left, axis line style={gray!70}, tick style={gray!70},
+    ymajorgrids, grid style={gray!20}, legend style={draw=none, fill=none, font=\scriptsize},
+    legend cell align=left},
+  ts/.style={color={rgb,255:red,37;green,125;blue,224}, line width=1.1pt},
+  inf/.style={color={rgb,255:red,244;green,114;blue,48}, line width=1.1pt, dashed}}
+\def\dados{sistema/resultados/latex}
+\begin{tikzpicture}
+\begin{axis}[roboldo, xmode=log, xlabel={latência da publicação à gravação (ms)},
+    ylabel={mensagens (\%)}, ymin=0, ymax=100, ytick={0,50,95},
+    legend pos=south east, title={(a) Ponta a ponta, 10 Hz}, title style={font=\scriptsize\bfseries}]
+  \addplot[ts]  table[x=ms, y=pct] {\dados/cdf_timescale.dat};
+  \addplot[inf] table[x=ms, y=pct] {\dados/cdf_influx.dat};
+  \draw[gray, densely dotted] (axis cs:0.1,95) -- (axis cs:1e5,95);
+  \legend{TimescaleDB, InfluxDB 3 Core}
+\end{axis}
+\end{tikzpicture}
+
+\vspace{1mm}
+\begin{tikzpicture}
+\begin{axis}[roboldo, ybar, bar width=7pt, ymode=log, log origin=infty,
+    ymin=1, ymax=1e6, ytick={1,10,100,1000,10000,100000}, % teto acima de Q1/Q5 do InfluxDB (~2e4 ms)
+    ylabel={mediana (ms)}, xtick={1,...,5}, xticklabels={Q1,Q2,Q3,Q4,Q5},
+    enlarge x limits=0.15, legend columns=2,
+    legend style={at={(0.5,0.97)}, anchor=north, /tikz/every even column/.append style={column sep=6pt}},
+    title={(b) Consultas (30 repetições)}, title style={font=\scriptsize\bfseries}]
+  \addplot[fill={rgb,255:red,37;green,125;blue,224}, draw=white]
+    table[x=q, y=ts_p50] {\dados/consultas.dat};
+  \addplot[fill={rgb,255:red,244;green,114;blue,48}, draw=white, postaction={pattern=north east lines}]
+    table[x=q, y=inf_p50] {\dados/consultas.dat};
+  \legend{TimescaleDB, InfluxDB 3 Core}
+\end{axis}
+\end{tikzpicture}

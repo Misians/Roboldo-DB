@@ -1,0 +1,53 @@
+% Fig. 1 -- arquitetura com dois bancos desacoplados (TikZ, largura de uma coluna)
+\begin{tikzpicture}[
+    font=\scriptsize, >=Stealth, node distance=3mm,
+    caixa/.style={draw, rounded corners=1.5pt, align=center, inner sep=2.5pt, fill=white},
+    banco/.style={cylinder, shape border rotate=90, aspect=0.18, draw, align=center,
+                  inner sep=2pt, fill=gray!12},
+    dominio/.style={draw, dashed, rounded corners=3pt, inner sep=3pt},
+    rot/.style={font=\tiny\itshape, inner sep=1pt}]
+
+% ---------------- robô (borda)
+\node[caixa, text width=2.6cm] (mod) {Percepção, diálogo,\\ atuadores e locomoção};
+\node[banco, right=4mm of mod] (local) {SQLite +\\ SQLCipher};
+\node[caixa, right=4mm of local] (cofre) {Cofre de\\ chaves};
+\draw[->] (mod) -- (local);
+\draw[->] (cofre) -- (local);
+\node[dominio, fit=(mod)(local)(cofre), label={[rot]above:Robô (borda): áudio, transcrições e perfil ficam cifrados localmente}] (robo) {};
+
+% ---------------- broker
+\node[caixa, below=6mm of robo, text width=6.6cm] (broker)
+    {\textbf{Broker MQTT} --- TLS 1.3 com autenticação mútua; ACL por prefixo \texttt{roboldo/\{código\}/}};
+\draw[->] ([xshift=-1.6cm]robo.south) -- node[rot, left] {telemetria (10 Hz) e eventos} ([xshift=-1.6cm]broker.north);
+\draw[<-] ([xshift=2.2cm]robo.south) -- node[rot, right] {comandos, config} ([xshift=2.2cm]broker.north);
+
+% ---------------- domínio técnico (esquerda)
+\node[caixa, below=7mm of broker.south west, anchor=north west, text width=2.3cm] (svctel)
+    {Serviço de\\ Telemetria};
+\node[banco, below=3mm of svctel] (dbtel)
+    {\texttt{db\_robot\_}\\\texttt{telemetry}\\ TimescaleDB};
+\node[caixa, below=3mm of dbtel, text width=2.3cm] (console) {Console Técnico\\ (somente leitura)};
+\draw[->] (svctel) -- node[rot, right] {L/E} (dbtel);
+\draw[->] (dbtel) -- node[rot, right] {L} (console);
+\node[dominio, fit=(svctel)(dbtel)(console), label={[rot]below:sem dados pessoais}] (tec) {};
+
+% ---------------- domínio pessoal (direita)
+\node[caixa, below=7mm of broker.south east, anchor=north east, text width=3.4cm] (servicos)
+    {Orquestrador $\cdot$ Agendador\\ Painel de Cuidadores\\ Gerenciador de Chaves e\\ Consentimento};
+\node[caixa, below=3mm of servicos, text width=3.4cm] (api)
+    {\textbf{API de Perfil e Privacidade}\\ (aplica o consentimento)};
+\node[banco, below=3mm of api] (dbpriv)
+    {\texttt{db\_robot\_}\\\texttt{user\_privacy}\\ PostgreSQL\\ RLS + pgcrypto};
+\draw[->] (servicos) -- (api);
+\draw[->] (api) -- node[rot, right] {L/E} (dbpriv);
+\node[dominio, fit=(servicos)(api)(dbpriv), label={[rot]below:código $\leftrightarrow$ criança só aqui}] (pes) {};
+
+% ---------------- ligações com o broker
+\draw[->] (broker.south -| svctel.north) -- (svctel.north);
+\draw[->] (servicos.north) -- (broker.south -| servicos.north);
+
+% ---------------- separação
+\path (tec.east) -- node[midway] (meio) {} (pes.west);
+\draw[very thick, red!70!black] (meio |- tec.north) -- node[rot, fill=white, text=red!70!black, align=center]
+    {sem\\ conexão} (meio |- tec.south);
+\end{tikzpicture}

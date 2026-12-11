@@ -1,0 +1,15 @@
+# Cada robô (CN = código de instância) só acessa o próprio prefixo.
+pattern write roboldo/%u/telemetria/#
+pattern write roboldo/%u/eventos/#
+pattern read  roboldo/%u/comandos
+pattern read  roboldo/%u/config
+
+# Serviço de Telemetria: lê a telemetria e os eventos de todos os robôs.
+user svc_telemetria
+topic read roboldo/+/telemetria/#
+topic read roboldo/+/eventos/#
+
+# Orquestrador: envia comandos e configuração.
+user orquestrador
+topic write roboldo/+/comandos
+topic write roboldo/+/config

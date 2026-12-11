@@ -1,0 +1,27 @@
+== db_robot_telemetry
+OK      Serviço de Telemetria grava: esperado=permitido obtido=permitido
+OK      Serviço de Telemetria lê: esperado=permitido obtido=permitido
+OK      Serviço de Telemetria não apaga: esperado=negado obtido=negado
+OK      Console Técnico lê: esperado=permitido obtido=permitido
+OK      Console Técnico não grava: esperado=negado obtido=negado
+== db_robot_user_privacy (row-level security)
+OK      Sem perfil na sessão não vê crianças: esperado=0 obtido=0
+OK      Responsável vê só a própria criança: esperado=1 obtido=1
+OK      Responsável não vê outra criança: esperado=0 obtido=0
+OK      Responsável não altera outra criança: esperado=0 obtido=0
+OK      Robô vê só a criança do seu código: esperado=1 obtido=1
+OK      Robô lê as rotinas da sua criança: esperado=2 obtido=2
+OK      Robô não altera rotinas: esperado=0 obtido=0
+OK      Profissional vê as 10 crianças vinculadas: esperado=10 obtido=10
+OK      Agendador vê todas com consentimento: esperado=20 obtido=20
+OK      Responsável não lê a auditoria: esperado=0 obtido=0
+OK      Encarregado lê a auditoria: esperado=True obtido=True
+OK      Encarregado não vê dados das crianças: esperado=0 obtido=0
+OK      API não apaga a auditoria: esperado=negado obtido=negado
+OK      Revogar consentimento tira a criança do profissional: esperado=9 obtido=9
+OK      Auditoria registra perfil, usuário e operação: esperado=2 obtido=2
+== broker MQTT (ACL por prefixo)
+OK      Robô publica no próprio prefixo: esperado=True obtido=True
+OK      Robô não publica no prefixo de outro robô: esperado=False obtido=False
+
+0 falha(s)

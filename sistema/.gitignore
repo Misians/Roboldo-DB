@@ -1,0 +1,5 @@
+.env
+mqtt/certs/
+resultados/*.tmp
+__pycache__/
+resultados/.parar

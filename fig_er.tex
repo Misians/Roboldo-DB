@@ -1,0 +1,58 @@
+% Fig. -- modelo de dados (entidade-relacionamento) dos dois bancos
+\begin{tikzpicture}[
+    font=\scriptsize, node distance=4mm,
+    ent/.style={rectangle split, rectangle split parts=2, draw, rounded corners=1pt,
+                align=left, inner sep=2pt, fill=white, text width=#1,
+                rectangle split part fill={gray!20, white}},
+    ent/.default=2.75cm,
+    rel/.style={font=\tiny, fill=white, inner sep=1pt},
+    dominio/.style={draw, dashed, rounded corners=3pt, inner sep=4pt}]
+
+% ------------------------------------------------ db_robot_user_privacy
+\node[ent] (resp) {\textbf{responsaveis}
+  \nodepart{two} \underline{id}\\ nome\,$\dagger$, email\,$\dagger$\\ telefone\,$\dagger$};
+\node[ent, right=9mm of resp] (cri) {\textbf{usuarios\_assistidos}
+  \nodepart{two} \underline{id}\\ nome\,$\dagger$, nascimento\,$\dagger$\\ \textbf{codigo\_instancia} (único)};
+\node[ent, right=9mm of cri] (prof) {\textbf{profissionais}
+  \nodepart{two} \underline{id}\\ nome\,$\dagger$, registro\\ tipo};
+
+\node[ent, below=9mm of resp] (cons) {\textbf{consentimentos}
+  \nodepart{two} \underline{id}\\ finalidade, termo\\ concedido\_em\\ revogado\_em};
+\node[ent, below=4mm of cons] (termo) {\textbf{termos\_consentimento}
+  \nodepart{two} \underline{id}, versão, hash};
+\node[ent, below=9mm of cri] (perf) {\textbf{perfis\_sensoriais}
+  \nodepart{two} sensibilidades (1--5)\\ gatilhos, estratégias\\ pictogramas};
+\node[ent, below=9mm of prof] (rot) {\textbf{rotinas}
+  \nodepart{two} \underline{id}\\ horário, dias\\ passos (JSONB)};
+\node[ent, below=4mm of rot] (lem) {\textbf{lembretes}
+  \nodepart{two} antecedência, canal};
+\node[ent, below=4mm of perf] (aud) {\textbf{log\_auditoria}
+  \nodepart{two} quando, perfil, usuário\\ operação, tabela};
+
+\draw (resp) -- node[rel] {N:M} (cri);
+\draw (cri) -- node[rel] {N:M} (prof);
+\draw (cons.north) -- node[rel] {N:1} (resp.south);
+\draw (cons.north east) -- node[rel, pos=.45] {N:1} (cri.south west);
+\draw (cons) -- node[rel] {N:1} (termo);
+\draw (cri) -- node[rel] {1:1} (perf);
+\draw (cri.south east) -- node[rel, pos=.55] {1:N} (rot.north west);
+\draw (rot) -- node[rel] {1:N} (lem);
+\draw[dotted, thick] (aud.south) -- ++(0,-2mm) node[below, font=\tiny] {gatilhos em todas as tabelas};
+
+\node[dominio, fit=(resp)(prof)(termo)(lem)(aud),
+      label={[font=\tiny\itshape, anchor=south west]north west:\texttt{db\_robot\_user\_privacy} (PostgreSQL) --- RLS em todas as tabelas; $\dagger$ cifrado com AES-256}] (priv) {};
+
+% ------------------------------------------------ db_robot_telemetry
+\node[ent=3.2cm, below=13mm of priv.south west, anchor=north west, xshift=4pt] (atu) {\textbf{atuadores}
+  \nodepart{two} tempo, \textbf{codigo\_instancia}\ braços, cabeça (pan, tilt)\ vel. linear e angular, obstáculo};
+\node[ent=2.9cm, right=5mm of atu.north east, anchor=north west] (ev) {\textbf{eventos\_atividade}
+  \nodepart{two} tempo, \textbf{codigo\_instancia}\ tipo, valor, duração};
+\node[ent=2.4cm, right=5mm of ev.north east, anchor=north west] (agr) {\textbf{atuadores\_1h}
+  \nodepart{two} agregado contínuo\ por hora (365 dias)};
+\node[dominio, fit=(atu)(ev)(agr),
+      label={[font=\tiny\itshape, anchor=north west]south west:\texttt{db\_robot\_telemetry} (TimescaleDB, \textit{hypertables}) --- brutos por 7 dias, compressão após 1 dia}] (tel) {};
+
+% ------------------------------------------------ desacoplamento
+\node[font=\tiny, text=red!70!black, fill=white, align=center, inner sep=1pt]
+  at ($(priv.south)!0.5!(tel.north)$) {mesmo código opaco, sem chave estrangeira nem conexão entre os bancos};
+\end{tikzpicture}

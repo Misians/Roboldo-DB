@@ -1,0 +1,106 @@
+# Ambiente do Roboldo: os dois bancos desacoplados, o broker MQTT com mTLS,
+# o InfluxDB 3 Core (alternativa de telemetria) e o contêiner Python dos
+# serviços e benchmarks. Roda igual no PC (x86_64) e no Raspberry Pi 5 (arm64).
+name: roboldo
+
+services:
+  telemetria:            # db_robot_telemetry
+    image: timescale/timescaledb:2.20.3-pg17
+    environment:
+      POSTGRES_DB: db_robot_telemetry
+      POSTGRES_USER: admin_telemetria
+      POSTGRES_PASSWORD: ${SENHA_ADMIN_TELEMETRIA}
+      SENHA_SVC_TELEMETRIA: ${SENHA_SVC_TELEMETRIA}
+      SENHA_CONSOLE_TECNICO: ${SENHA_CONSOLE_TECNICO}
+      TIMESCALEDB_TELEMETRY: "off"
+    volumes:
+      - ./db/telemetria:/docker-entrypoint-initdb.d:ro
+      - dados_telemetria:/var/lib/postgresql/data
+    ports: ["127.0.0.1:5433:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin_telemetria -d db_robot_telemetry"]
+      interval: 3s
+      retries: 20
+
+  privacidade:           # db_robot_user_privacy (sem ligação de rede com a telemetria)
+    image: postgres:17
+    environment:
+      POSTGRES_DB: db_robot_user_privacy
+      POSTGRES_USER: admin_privacidade
+      POSTGRES_PASSWORD: ${SENHA_ADMIN_PRIVACIDADE}
+      SENHA_API_PRIVACIDADE: ${SENHA_API_PRIVACIDADE}
+    volumes:
+      - ./db/privacidade:/docker-entrypoint-initdb.d:ro
+      - dados_privacidade:/var/lib/postgresql/data
+    ports: ["127.0.0.1:5434:5432"]
+    networks: [rede_privacidade]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin_privacidade -d db_robot_user_privacy"]
+      interval: 3s
+      retries: 20
+
+  influxdb:              # alternativa para a telemetria
+    image: influxdb:3-core
+    command: >
+      serve --node-id roboldo --object-store file
+      --data-dir /var/lib/influxdb3 --without-auth
+    volumes:
+      - dados_influx:/var/lib/influxdb3
+    ports: ["127.0.0.1:8181:8181"]
+
+  broker:
+    image: eclipse-mosquitto:2.0
+    volumes:
+      - ./mqtt/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mqtt/acl:/mosquitto/config/acl:ro
+      - ./mqtt/certs:/mosquitto/certs:ro
+    ports: ["127.0.0.1:8883:8883"]
+
+  app:                   # serviços Python, robô simulado e benchmarks
+    build: ./app
+    env_file: .env
+    volumes:
+      - ./app:/app
+      - ./db/robo:/db_robo:ro
+      - ./mqtt/certs:/certs:ro
+      - ./resultados:/resultados
+    networks: [default, rede_privacidade]
+    depends_on:
+      telemetria: {condition: service_healthy}
+      privacidade: {condition: service_healthy}
+    command: ["sleep", "infinity"]
+
+  # ---- ferramentas de inspeção (só para desenvolvimento e prints) ----------
+  # Sobem apenas com: docker compose --profile admin up -d
+  # Um Adminer por banco, cada um só na rede do seu banco, para não criar
+  # uma ponte entre os dois domínios.
+  adminer-telemetria:
+    profiles: [admin]
+    image: adminer:5
+    environment:
+      ADMINER_DEFAULT_SERVER: telemetria
+      ADMINER_DESIGN: pepa-linha
+    ports: ["127.0.0.1:8091:8080"]
+
+  adminer-privacidade:
+    profiles: [admin]
+    image: adminer:5
+    environment:
+      ADMINER_DEFAULT_SERVER: privacidade
+      ADMINER_DESIGN: pepa-linha
+    ports: ["127.0.0.1:8092:8080"]
+    networks: [rede_privacidade]
+
+  influxdb-explorer:
+    profiles: [admin]
+    image: influxdata/influxdb3-ui:latest
+    command: ["--mode=admin"]
+    ports: ["127.0.0.1:8888:8080"]
+
+networks:
+  rede_privacidade:
+
+volumes:
+  dados_telemetria:
+  dados_privacidade:
+  dados_influx:

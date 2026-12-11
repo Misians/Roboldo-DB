@@ -1,0 +1,10 @@
+# artefatos de compilação do LaTeX
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+!sistema/resultados/*.log
