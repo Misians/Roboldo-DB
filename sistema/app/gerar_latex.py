@@ -58,7 +58,7 @@ ts, inf = carga["timescale"], carga["influx"]
 la, li = pap["timescale"]["latencia_ms"], pap["influx"]["latencia_ms"]
 linhas = [
     ("Vazão de inserção (mil linhas/s)", br(ts["linhas_por_s_gravacao"] / 1e3), br(inf["linhas_por_s_gravacao"] / 1e3)),
-    ("Carga de 7 dias (s)", br(ts["tempo_total_s"], 0), br(inf["tempo_total_s"], 0)),
+    ("Carga de 7 dias, com geração (s)", br(ts["tempo_total_s"], 0), br(inf["tempo_total_s"], 0)),
     ("Disco após a carga (MB)",
      f"{br(sum(ts['tamanho_antes_compressao'].values()) / MB, 0)} $\\to$ "
      f"{br(sum(ts['tamanho_apos_compressao'].values()) / MB, 0)}\\textsuperscript{{a}}",
