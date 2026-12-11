@@ -1,0 +1,315 @@
+ Container roboldo-privacidade-1 Running 
+ Container roboldo-broker-1 Running 
+ Container roboldo-telemetria-1 Running 
+ Container roboldo-telemetria-1 Waiting 
+ Container roboldo-privacidade-1 Waiting 
+ Container roboldo-broker-1 Waiting 
+ Container roboldo-privacidade-1 Healthy 
+ Container roboldo-telemetria-1 Healthy 
+ Container roboldo-broker-1 Healthy 
+ Container roboldo-privacidade-1 Running 
+ Container roboldo-app-1 Running 
+ Container roboldo-telemetria-1 Running 
+ Container roboldo-telemetria-1 Waiting 
+ Container roboldo-privacidade-1 Waiting 
+ Container roboldo-telemetria-1 Healthy 
+ Container roboldo-privacidade-1 Healthy 
+ Container roboldo-influxdb-1 Stopping 
+ Container roboldo-influxdb-1 Stopped 
+ Container roboldo-influxdb-1 Removing 
+ Container roboldo-influxdb-1 Removed 
+ Volume roboldo_dados_influx Creating 
+ Volume roboldo_dados_influx Created 
+ Container roboldo-influxdb-1 Creating 
+ Container roboldo-influxdb-1 Created 
+ Container roboldo-influxdb-1 Starting 
+ Container roboldo-influxdb-1 Started 
+Database "telemetria" created successfully
+### repouso
+### testes_acesso
+== db_robot_telemetry
+OK      Serviço de Telemetria grava: esperado=permitido obtido=permitido
+OK      Serviço de Telemetria lê: esperado=permitido obtido=permitido
+OK      Serviço de Telemetria não apaga: esperado=negado obtido=negado
+OK      Console Técnico lê: esperado=permitido obtido=permitido
+OK      Console Técnico não grava: esperado=negado obtido=negado
+== db_robot_user_privacy (row-level security)
+OK      Sem perfil na sessão não vê crianças: esperado=0 obtido=0
+OK      Responsável vê só a própria criança: esperado=1 obtido=1
+OK      Responsável não vê outra criança: esperado=0 obtido=0
+OK      Responsável não altera outra criança: esperado=0 obtido=0
+OK      Robô vê só a criança do seu código: esperado=1 obtido=1
+OK      Robô lê as rotinas da sua criança: esperado=2 obtido=2
+OK      Robô não altera rotinas: esperado=0 obtido=0
+OK      Profissional vê as 10 crianças vinculadas: esperado=10 obtido=10
+OK      Agendador vê todas com consentimento: esperado=20 obtido=20
+OK      Responsável não lê a auditoria: esperado=0 obtido=0
+OK      Encarregado lê a auditoria: esperado=True obtido=True
+OK      Encarregado não vê dados das crianças: esperado=0 obtido=0
+OK      API não apaga a auditoria: esperado=negado obtido=negado
+OK      Revogar consentimento tira a criança do profissional: esperado=9 obtido=9
+OK      Auditoria registra perfil, usuário e operação: esperado=2 obtido=2
+== broker MQTT (ACL por prefixo)
+OK      Robô publica no próprio prefixo: esperado=True obtido=True
+OK      Robô não publica no prefixo de outro robô: esperado=False obtido=False
+
+0 falha(s)
+### ponta_a_ponta
+Traceback (most recent call last):
+  File "/app/servico_telemetria.py", line 96, in <module>
+    main()
+  File "/app/servico_telemetria.py", line 85, in main
+    c.loop_stop()
+  File "/usr/local/lib/python3.12/site-packages/paho/mqtt/client.py", line 2364, in loop_stop
+    self._thread.join()
+    ^^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'join'
+Traceback (most recent call last):
+  File "/app/ponta_a_ponta.py", line 42, in <module>
+    res = [rodar(b, a.duracao) for b in a.backends]
+           ^^^^^^^^^^^^^^^^^^^
+  File "/app/ponta_a_ponta.py", line 26, in rodar
+    lat = [(r["tipo"], int(r["seq"]), float(r["latencia_ms"])) for r in csv.DictReader(open(saida))]
+                                                                                       ^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/resultados/latencia_timescale.csv'
+request returned 500 Internal Server Error for API route and version http://%2F%2F.%2Fpipe%2FdockerDesktopLinuxEngine/v1.55/containers/json, check if the server supports the requested API version
+iting 
+ Container roboldo-broker-1 Waiting 
+ Container roboldo-telemetria-1 Healthy 
+ Container roboldo-privacidade-1 Healthy 
+ Container roboldo-broker-1 Healthy 
+ Container roboldo-app-1 Running 
+ Container roboldo-telemetria-1 Running 
+ Container roboldo-privacidade-1 Running 
+ Container roboldo-telemetria-1 Waiting 
+ Container roboldo-privacidade-1 Waiting 
+ Container roboldo-telemetria-1 Healthy 
+ Container roboldo-privacidade-1 Healthy 
+ Container roboldo-influxdb-1 Stopping 
+ Container roboldo-influxdb-1 Stopped 
+ Container roboldo-influxdb-1 Removing 
+ Container roboldo-influxdb-1 Removed 
+ Volume roboldo_dados_influx Creating 
+ Volume roboldo_dados_influx Created 
+ Container roboldo-influxdb-1 Creating 
+ Container roboldo-influxdb-1 Created 
+ Container roboldo-influxdb-1 Starting 
+ Container roboldo-influxdb-1 Started 
+Database "telemetria" created successfully
+### repouso (pulada)
+### testes_acesso (pulada)
+### ponta_a_ponta
+{"recebidas": 6063}
+{"recebidas": 6063}
+[
+  {
+    "backend": "timescale",
+    "duracao_s": 600.0,
+    "publicadas": 6063,
+    "gravadas": 6063,
+    "perdidas": 0,
+    "latencia_ms": {
+      "n": 6063,
+      "media": 114.81940091769751,
+      "dp": 238.01671377412242,
+      "p50": 78.541339,
+      "p95": 313.076675,
+      "p99": 649.021475,
+      "min": 6.449657,
+      "max": 5604.875521
+    }
+  },
+  {
+    "backend": "influx",
+    "duracao_s": 600.0,
+    "publicadas": 6063,
+    "gravadas": 6063,
+    "perdidas": 0,
+    "latencia_ms": {
+      "n": 6063,
+      "media": 1421.9548717247235,
+      "dp": 291.495976320105,
+      "p50": 1400.428829,
+      "p95": 1873.349632,
+      "p99": 1878.589288,
+      "min": 212.74875,
+      "max": 2312.799417
+    }
+  }
+]
+ Container roboldo-influxdb-1 Stopping 
+ Container roboldo-influxdb-1 Stopped 
+ Container roboldo-influxdb-1 Removing 
+ Container roboldo-influxdb-1 Removed 
+ Volume roboldo_dados_influx Creating 
+ Volume roboldo_dados_influx Created 
+ Container roboldo-influxdb-1 Creating 
+ Container roboldo-influxdb-1 Created 
+ Container roboldo-influxdb-1 Starting 
+ Container roboldo-influxdb-1 Started 
+Database "telemetria" created successfully
+### carga
+Traceback (most recent call last):
+  File "/app/bench.py", line 317, in <module>
+    {"carga": fase_carga, "consultas": fase_consultas,
+  File "/app/bench.py", line 114, in fase_carga
+    tempos, n = fn(a.dias, a.lote)
+                ^^^^^^^^^^^^^^^^^^
+  File "/app/bench.py", line 96, in carga_influx
+    influx_escrever([corpo])
+  File "/app/comum.py", line 60, in influx_escrever
+    influx(f"/api/v3/write_lp?db={INFLUX_DB}&precision=nanosecond", "\n".join(linhas))
+  File "/app/comum.py", line 55, in influx
+    with urllib.request.urlopen(req, timeout=300) as r:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/urllib/request.py", line 215, in urlopen
+    return opener.open(url, data, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/urllib/request.py", line 521, in open
+    response = meth(req, response)
+               ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/urllib/request.py", line 630, in http_response
+    response = self.parent.error(
+               ^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/urllib/request.py", line 559, in error
+    return self._call_chain(*args)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/urllib/request.py", line 492, in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/urllib/request.py", line 639, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 413: Payload Too Large
+ Container roboldo-privacidade-1 Running 
+ Container roboldo-broker-1 Running 
+ Container roboldo-telemetria-1 Running 
+ Container roboldo-privacidade-1 Waiting 
+ Container roboldo-broker-1 Waiting 
+ Container roboldo-telemetria-1 Waiting 
+ Container roboldo-broker-1 Healthy 
+ Container roboldo-privacidade-1 Healthy 
+ Container roboldo-telemetria-1 Healthy 
+ Container roboldo-app-1 Running 
+ Container roboldo-telemetria-1 Running 
+ Container roboldo-privacidade-1 Running 
+ Container roboldo-telemetria-1 Waiting 
+ Container roboldo-privacidade-1 Waiting 
+ Container roboldo-telemetria-1 Healthy 
+ Container roboldo-privacidade-1 Healthy 
+ Container roboldo-influxdb-1 Stopping 
+ Container roboldo-influxdb-1 Stopped 
+ Container roboldo-influxdb-1 Removing 
+ Container roboldo-influxdb-1 Removed 
+ Volume roboldo_dados_influx Creating 
+ Volume roboldo_dados_influx Created 
+ Container roboldo-influxdb-1 Creating 
+ Container roboldo-influxdb-1 Created 
+ Container roboldo-influxdb-1 Starting 
+ Container roboldo-influxdb-1 Started 
+Database "telemetria" created successfully
+### repouso (pulada)
+### testes_acesso (pulada)
+### ponta_a_ponta (pulada)
+ Container roboldo-influxdb-1 Stopping 
+ Container roboldo-influxdb-1 Stopped 
+ Container roboldo-influxdb-1 Removing 
+ Container roboldo-influxdb-1 Removed 
+ Volume roboldo_dados_influx Creating 
+ Volume roboldo_dados_influx Created 
+ Container roboldo-influxdb-1 Creating 
+ Container roboldo-influxdb-1 Created 
+ Container roboldo-influxdb-1 Starting 
+ Container roboldo-influxdb-1 Started 
+Database "telemetria" created successfully
+### carga
+{
+  "dias": 7.0,
+  "amostras": 6048000,
+  "lote": 10000,
+  "timescale": {
+    "linhas": 6048000,
+    "tempo_total_s": 789.991715612,
+    "tempo_gravacao_s": 545.6044770230064,
+    "linhas_por_s_gravacao": 11084.953028611191,
+    "linhas_por_s_lote": {
+      "n": 605,
+      "media": 23405.482546908614,
+      "dp": 13605.359209984026,
+      "p50": 22733.78921296678,
+      "p95": 46811.269674686366,
+      "p99": 56807.93444138434,
+      "min": 515.1720292064728,
+      "max": 76931.15291863533
+    },
+    "tamanho_antes_compressao": {
+      "atuadores_bytes": 1170063360,
+      "eventos_bytes": 13262848
+    },
+    "tempo_compressao_s": 70.35159349900005,
+    "tamanho_apos_compressao": {
+      "atuadores_bytes": 334487552,
+      "eventos_bytes": 4235264
+    }
+  },
+  "influx": {
+    "linhas": 6048000,
+    "tempo_total_s": 639.2052131350001,
+    "tempo_gravacao_s": 493.06715219298076,
+    "linhas_por_s_gravacao": 12266.07769976306,
+    "linhas_por_s_lote": {
+      "n": 605,
+      "media": 13525.028583427089,
+      "dp": 4769.968882200006,
+      "p50": 12300.832061738423,
+      "p95": 20276.97878540109,
+      "p99": 29486.120289025337,
+      "min": 1213.8597254143272,
+      "max": 60680.50933913404
+    }
+  }
+}
+du: cannot access 'C:/Program Files/Git/var/lib/influxdb3': No such file or directory
+ Container roboldo-telemetria-1 Running 
+ Container roboldo-privacidade-1 Running 
+ Container roboldo-broker-1 Running 
+ Container roboldo-broker-1 Waiting 
+ Container roboldo-telemetria-1 Waiting 
+ Container roboldo-privacidade-1 Waiting 
+ Container roboldo-broker-1 Healthy 
+ Container roboldo-privacidade-1 Healthy 
+ Container roboldo-telemetria-1 Healthy 
+ Container roboldo-privacidade-1 Running 
+ Container roboldo-app-1 Running 
+ Container roboldo-telemetria-1 Running 
+ Container roboldo-privacidade-1 Waiting 
+ Container roboldo-telemetria-1 Waiting 
+ Container roboldo-privacidade-1 Healthy 
+ Container roboldo-telemetria-1 Healthy 
+### repouso (pulada)
+### testes_acesso (pulada)
+### ponta_a_ponta (pulada)
+### carga (pulada)
+### consultas
+request returned 500 Internal Server Error for API route and version http://%2F%2F.%2Fpipe%2FdockerDesktopLinuxEngine/v1.55/containers/json, check if the server supports the requested API version
+ Container roboldo-broker-1 Running 
+ Container roboldo-telemetria-1 Running 
+ Container roboldo-privacidade-1 Running 
+ Container roboldo-broker-1 Waiting 
+ Container roboldo-telemetria-1 Waiting 
+ Container roboldo-privacidade-1 Waiting 
+ Container roboldo-telemetria-1 Healthy 
+ Container roboldo-broker-1 Healthy 
+ Container roboldo-privacidade-1 Healthy 
+ Container roboldo-app-1 Running 
+ Container roboldo-telemetria-1 Running 
+ Container roboldo-privacidade-1 Running 
+ Container roboldo-telemetria-1 Waiting 
+ Container roboldo-privacidade-1 Waiting 
+ Container roboldo-privacidade-1 Healthy 
+ Container roboldo-telemetria-1 Healthy 
+### repouso (pulada)
+### testes_acesso (pulada)
+### ponta_a_ponta (pulada)
+### carga (pulada)
+### consultas
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.

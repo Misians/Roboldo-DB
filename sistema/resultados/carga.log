@@ -1,0 +1,46 @@
+{
+  "dias": 7.0,
+  "amostras": 6048000,
+  "lote": 10000,
+  "timescale": {
+    "linhas": 6048000,
+    "tempo_total_s": 789.991715612,
+    "tempo_gravacao_s": 545.6044770230064,
+    "linhas_por_s_gravacao": 11084.953028611191,
+    "linhas_por_s_lote": {
+      "n": 605,
+      "media": 23405.482546908614,
+      "dp": 13605.359209984026,
+      "p50": 22733.78921296678,
+      "p95": 46811.269674686366,
+      "p99": 56807.93444138434,
+      "min": 515.1720292064728,
+      "max": 76931.15291863533
+    },
+    "tamanho_antes_compressao": {
+      "atuadores_bytes": 1170063360,
+      "eventos_bytes": 13262848
+    },
+    "tempo_compressao_s": 70.35159349900005,
+    "tamanho_apos_compressao": {
+      "atuadores_bytes": 334487552,
+      "eventos_bytes": 4235264
+    }
+  },
+  "influx": {
+    "linhas": 6048000,
+    "tempo_total_s": 639.2052131350001,
+    "tempo_gravacao_s": 493.06715219298076,
+    "linhas_por_s_gravacao": 12266.07769976306,
+    "linhas_por_s_lote": {
+      "n": 605,
+      "media": 13525.028583427089,
+      "dp": 4769.968882200006,
+      "p50": 12300.832061738423,
+      "p95": 20276.97878540109,
+      "p99": 29486.120289025337,
+      "min": 1213.8597254143272,
+      "max": 60680.50933913404
+    }
+  }
+}

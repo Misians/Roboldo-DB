@@ -1,0 +1,37 @@
+{
+  "transcricoes": 10000,
+  "audios": 500,
+  "audio_bytes": 32768,
+  "sqlite": {
+    "insercao_transcricoes_por_s": 1413.551155557731,
+    "insercao_audios_por_s": 118.87192238392302,
+    "leitura_ms": {
+      "n": 30,
+      "media": 0.21288153305552746,
+      "dp": 0.03542808711652861,
+      "p50": 0.21313199977157637,
+      "p95": 0.26975799846695736,
+      "p99": 0.29286800054251216,
+      "min": 0.14016699788044207,
+      "max": 0.29286800054251216
+    },
+    "arquivo_bytes": 18288640,
+    "texto_legivel_no_arquivo": true
+  },
+  "sqlcipher": {
+    "insercao_transcricoes_por_s": 6437.142601189171,
+    "insercao_audios_por_s": 106.53415004769987,
+    "leitura_ms": {
+      "n": 30,
+      "media": 0.6137091331765987,
+      "dp": 1.6779069395574049,
+      "p50": 0.3086520009674132,
+      "p95": 0.5662580006173812,
+      "p99": 9.48508199871867,
+      "min": 0.12348100062808953,
+      "max": 9.48508199871867
+    },
+    "arquivo_bytes": 18444288,
+    "texto_legivel_no_arquivo": false
+  }
+}
